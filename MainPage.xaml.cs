@@ -18,6 +18,7 @@ namespace Mosy_proekt_2
         private const int OverdueReminderMinutes = 15;
         private const string ReminderModeKeyPrefix = "mosy-reminder-mode:";
         private const string ReminderToneKeyPrefix = "mosy-reminder-tone:";
+        private const string ThemeStorageKey = "mosy-background-theme-v1";
         private static readonly string[] ReminderModes = ["Madina ovozi", "Faqat vibratsiya", "Madina + vibratsiya", "Ogohlantirish ohangi", "Ohang + vibratsiya"];
         private static readonly string[] ReminderTones = ["Yumshoq", "Ikki martalik", "Kuchli"];
         private static readonly string[] PhoneCountries = ["🇺🇿 O'zbekiston +998", "🇰🇿 Qozog'iston +7", "🇷🇺 Rossiya +7", "🇰🇬 Qirg'iziston +996", "🇹🇯 Tojikiston +992", "🇦🇿 Ozarbayjon +994", "🇹🇷 Turkiya +90", "🇦🇪 BAA +971", "🇸🇦 Saudiya Arabistoni +966", "🇬🇧 Buyuk Britaniya +44", "🇺🇸 AQSh +1", "🇩🇪 Germaniya +49", "🇫🇷 Fransiya +33", "🇮🇹 Italiya +39", "🇪🇸 Ispaniya +34", "🇯🇵 Yaponiya +81", "🇰🇷 Janubiy Koreya +82", "🇨🇳 Xitoy +86", "🇮🇳 Hindiston +91", "🇵🇰 Pokiston +92", "🇺🇦 Ukraina +380"];
@@ -40,6 +41,7 @@ namespace Mosy_proekt_2
         public MainPage()
         {
             InitializeComponent();
+            ApplyBackgroundTheme(Preferences.Get(ThemeStorageKey, "Tungi"));
             _tasks = LoadTasks();
             _accounts = LoadAccounts();
             _registrationAsEmployee = _accounts.Count > 0;
@@ -61,6 +63,34 @@ namespace Mosy_proekt_2
             var savedPhone = Preferences.Get(SessionStorageKey, string.Empty);
             _currentUser = _accounts.FirstOrDefault(account => account.Phone == savedPhone);
             ShowScreen();
+        }
+
+        private async void OnChooseThemeClicked(object? sender, EventArgs e)
+        {
+            var theme = await DisplayActionSheetAsync("Fon mavzusini tanlang", "Bekor qilish", null, "Tungi", "Kunduzgi", "Okean", "Binafsha");
+            if (theme is not ("Tungi" or "Kunduzgi" or "Okean" or "Binafsha"))
+                return;
+
+            Preferences.Set(ThemeStorageKey, theme);
+            ApplyBackgroundTheme(theme);
+        }
+
+        private void ApplyBackgroundTheme(string theme)
+        {
+            var (background, glowTop, glowSide, heading, brand) = theme switch
+            {
+                "Kunduzgi" => ("#E7F2F4", "#5537D6A0", "#554C9CE8", "#14213D", "#087E8B"),
+                "Okean" => ("#073C50", "#6650E3C2", "#554F8EFF", "#FFFFFF", "#81F2E0"),
+                "Binafsha" => ("#261A43", "#66A67BFF", "#55EA79BD", "#FFFFFF", "#DFC9FF"),
+                _ => ("#10172A", "#5537D6A0", "#553A7BFF", "#FFFFFF", "#50D8C1")
+            };
+            PageBackground.BackgroundColor = Color.FromArgb(background);
+            ThemeGlowTop.Fill = new SolidColorBrush(Color.FromArgb(glowTop));
+            ThemeGlowSide.Fill = new SolidColorBrush(Color.FromArgb(glowSide));
+            PageHeadingLabel.TextColor = Color.FromArgb(heading);
+            BrandLabel.TextColor = Color.FromArgb(brand);
+            ReminderInfoLabel.TextColor = Color.FromArgb(theme == "Kunduzgi" ? "#475467" : "#D0D9E5");
+            ThemeButton.Text = $"Fon: {theme}";
         }
 
         protected override void OnAppearing()
