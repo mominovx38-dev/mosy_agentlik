@@ -1,6 +1,22 @@
+using Microsoft.AspNetCore.RateLimiting;
+using Mosy.Server;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16 * 1024);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 30;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+    });
+});
+var databaseConnection = builder.Configuration.GetConnectionString("Database");
+if (!string.IsNullOrWhiteSpace(databaseConnection))
+    builder.Services.AddSingleton(NpgsqlDataSource.Create(databaseConnection));
 var port = builder.Configuration["PORT"];
 if (!string.IsNullOrEmpty(port))
 {
@@ -10,6 +26,17 @@ if (!string.IsNullOrEmpty(port))
 }
 
 var app = builder.Build();
+app.UseRateLimiter();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api/auth"))
+        context.Response.Headers.CacheControl = "no-store";
+    await next(context);
+});
+if (string.IsNullOrWhiteSpace(databaseConnection) || !builder.Configuration.GetValue<bool>("ExperimentalAuth:Enabled"))
+    app.Map("/api/auth/{**path}", () => Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+else
+    app.MapAuthEndpoints();
 
 app.MapGet("/health", () => Results.Ok(new { status = "alive" }));
 app.MapGet("/ready", async (IConfiguration configuration, ILogger<Program> logger, CancellationToken cancellationToken) =>

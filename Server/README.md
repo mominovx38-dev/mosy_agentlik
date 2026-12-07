@@ -1,6 +1,6 @@
 # Mosy server: tayyorlov bosqichi
 
-Bu server hozircha faqat xizmatning ishlashini va PostgreSQL ulanishini tekshiradi. Ilova hali ushbu serverga ulanmagan; foydalanuvchilar, topshiriqlar, fayllar va bildirishnomalar uchun API yaratilmagan. Uni ishlab chiqarishda yoki shaxsiy ma'lumotlar bilan ishlatmang.
+Serverda health/readiness tekshiruvlari va tajriba bosqichidagi hisob, taklif va sessiya API'si mavjud. Ilova hali ushbu API'ga ulanmagan; topshiriq va fayllar sinxronizatsiyasi mavjud emas. PostgreSQL bilan integratsiya hali tekshirilmagan. Uni ishlab chiqarishda yoki shaxsiy ma'lumotlar bilan ishlatmang.
 
 ## Lokal tekshirish
 
@@ -19,6 +19,18 @@ Bu server hozircha faqat xizmatning ishlashini va PostgreSQL ulanishini tekshira
 
 Render Free fayl tizimi vaqtinchalik: hujjatlarni u yerda saqlamang. Supabase'da private fayl xotirasi va foydalanuvchi huquqlarini tekshirish kerak; bu hali amalga oshirilmagan. Free tarif cheklovlari va zaxira nusxalari uchun [Render](https://render.com/docs/free) va [Supabase](https://supabase.com/pricing) shartlarini tekshiring.
 
+## Hisob API'si (tajriba bosqichi)
+
+Hisob API'si standart holatda o'chirilgan va 503 qaytaradi; faqat ajratilgan test muhitida `ExperimentalAuth__Enabled=true` bilan yoqilishi mumkin. Uni internetga ochiq ishlab chiqarish xizmatida yoqmang.
+
+`schema.sql` hisob, bir martalik taklif va sessiya jadvallarini yaratish uchun mo'ljallangan. Uni faqat maxsus test PostgreSQL bazasida, mavjud ma'lumotlarni zaxiralagandan keyin qo'llang. Jadvallarda RLS yoqilgan va hech qanday ommaviy kirish siyosati qo'shilmagan; to'g'ridan-to'g'ri PostgreSQL uchun jadval egasi yoki mos ruxsatli server roli zarur. `/ready` faqat bazaga ulanishni tekshiradi, jadval va API to'g'riligini tekshirmaydi.
+
+`Bootstrap__Secret` environment o'zgaruvchisiga kamida 32 belgili tasodifiy maxfiy qiymat berilganda `POST /api/auth/bootstrap` birinchi adminni yaratishi mumkin. JSON: `name`, `phone` (davlat kodi bilan faqat raqamlar), `password`, `secret`. Admin yaratilgach bu environment qiymatini olib tashlang. Hech qachon uni, parolni, sessiya tokenini yoki taklif kodini GitHub'ga yoki chatga yubormang. Bazada faqat bir admin bo'lishi uchun cheklov bor.
+
+`POST /api/auth/login` (`phone`, `password`) sessiya tokenini qaytaradi; keyingi so'rovlar uni `Authorization: Bearer <token>` sarlavhasida yuboradi. Admin `POST /api/auth/invites` orqali 24 soatlik bir martalik kod oladi. Xodim `POST /api/auth/register` ga `name`, `phone`, `password`, `inviteCode`, `mfy`, `email`, `telegramUsername` yuboradi (ixtiyoriy maydonlar uchun bo'sh satr). `GET /api/auth/me` sessiyani tekshiradi; `POST /api/auth/logout` uni bekor qiladi. Sessiya 30 kun amal qiladi. Faqat HTTPS orqali foydalaning.
+
+Kirishga oid urinishlar server nusxasi bo'yicha daqiqasiga 30 ta bilan cheklangan; bu ko'p nusxali yoki haqiqiy internet xizmati uchun yetarli himoya emas. Joriy qurilma ichidagi hisoblar serverga avtomatik ko'chmaydi. Ularni ushbu API bilan almashtirishdan oldin migratsiya va foydalanuvchilarni qayta tasdiqlashni ishlab chiqish kerak.
+
 ## Keyingi talab qilinadigan ishlar
 
-Xavfsiz admin yaratish va sessiyalar, xodim takliflari, topshiriqlar va hisobotlar API'si, fayl yuklash/o'chirish va huquqlar, MAUI sinxronizatsiyasi, Android fon bildirishnomalari, parol tiklash hamda ikkita qurilmada sinov hali bajarilmagan. `/health` yoki `/ready` muvaffaqiyatli bo'lishi bu funksiyalar tayyorligini anglatmaydi.
+PostgreSQL bilan hisob/taklif/sessiyalarni sinash va himoyasini kuchaytirish, topshiriqlar va hisobotlar API'si, fayl yuklash/o'chirish va huquqlar, MAUI sinxronizatsiyasi, Android fon bildirishnomalari, parol tiklash hamda ikkita qurilmada sinov hali bajarilmagan. `/health` yoki `/ready` muvaffaqiyatli bo'lishi bu funksiyalar tayyorligini anglatmaydi.
