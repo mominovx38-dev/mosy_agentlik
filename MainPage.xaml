@@ -1,0 +1,283 @@
+<ContentPage x:Class="Mosy_proekt_2.MainPage"
+             xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+             BackgroundColor="#10172A"
+             Title="Mosy Agentlik">
+    <ContentPage.Resources>
+        <Style TargetType="Entry">
+            <Setter Property="TextColor" Value="#14213D" />
+            <Setter Property="PlaceholderColor" Value="#667085" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+        </Style>
+        <Style TargetType="Editor">
+            <Setter Property="TextColor" Value="#14213D" />
+            <Setter Property="PlaceholderColor" Value="#667085" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+        </Style>
+        <Style TargetType="Picker">
+            <Setter Property="TextColor" Value="#14213D" />
+            <Setter Property="TitleColor" Value="#667085" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+        </Style>
+        <Style TargetType="DatePicker">
+            <Setter Property="TextColor" Value="#14213D" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+        </Style>
+        <Style TargetType="TimePicker">
+            <Setter Property="TextColor" Value="#14213D" />
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+        </Style>
+        <Style TargetType="CheckBox">
+            <Setter Property="Color" Value="#087E8B" />
+            <Setter Property="MinimumHeightRequest" Value="44" />
+            <Setter Property="MinimumWidthRequest" Value="44" />
+        </Style>
+    </ContentPage.Resources>
+    <Grid BackgroundColor="#10172A">
+        <Ellipse WidthRequest="280" HeightRequest="280" Fill="#5537D6A0" HorizontalOptions="End" VerticalOptions="Start" TranslationX="105" TranslationY="-82" />
+        <Ellipse WidthRequest="240" HeightRequest="240" Fill="#553A7BFF" HorizontalOptions="Start" VerticalOptions="Center" TranslationX="-105" TranslationY="-55" />
+        <ScrollView>
+        <VerticalStackLayout Padding="20,22" Spacing="18">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <HorizontalStackLayout Spacing="11" VerticalOptions="Center">
+                    <Border WidthRequest="54" HeightRequest="54" Padding="2" BackgroundColor="White" Stroke="#DCE5EF" StrokeShape="RoundRectangle 16">
+                        <Image Source="mosy_agentlik_logo.jpg" Aspect="AspectFill" />
+                    </Border>
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="MOSY AGENTLIK" FontSize="12" FontAttributes="Bold" TextColor="#50D8C1" />
+                        <Label Text="Vazifalar nazorati" FontSize="21" FontAttributes="Bold" TextColor="White" />
+                    </VerticalStackLayout>
+                </HorizontalStackLayout>
+                <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                    <Button x:Name="VoiceTestButton" Text="🔊 Ovoz" Clicked="OnVoiceTestClicked" FontSize="11" Padding="9,8" BackgroundColor="#E6F4F1" TextColor="#087E8B" />
+                    <Button x:Name="NotificationsButton" Text="🔔 0" Clicked="OnNotificationsClicked" FontSize="12" Padding="10,8" BackgroundColor="#FFF2D6" TextColor="#8A4B08" />
+                    <Button x:Name="LogoutButton" Text="Chiqish" Clicked="OnLogoutClicked" FontSize="12" Padding="12,8" BackgroundColor="#EAF0F5" TextColor="#344054" />
+                </HorizontalStackLayout>
+            </Grid>
+
+            <Border x:Name="AuthErrorBanner" IsVisible="False" Padding="12,10" BackgroundColor="#FFFFE9E8" Stroke="#FFF4B4B0" StrokeShape="RoundRectangle 14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Label x:Name="AuthErrorLabel" FontSize="13" TextColor="#B42318" VerticalOptions="Center" />
+                    <Button Grid.Column="1" Text="✕" Clicked="OnDismissAuthErrorClicked" Padding="8,4" BackgroundColor="Transparent" TextColor="#B42318" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="AuthPanel" Padding="22" BackgroundColor="#E6FFFFFF" Stroke="#F2FFFFFF" StrokeThickness="1.5" StrokeShape="RoundRectangle 28">
+                <Border.Shadow>
+                    <Shadow Brush="#A9000000" Offset="0,16" Radius="25" Opacity="0.36" />
+                </Border.Shadow>
+                <VerticalStackLayout Spacing="14">
+                    <Label x:Name="AuthEyebrow" Text="ISH JARAYONI NAZORATI" FontSize="11" FontAttributes="Bold" TextColor="#087E8B" />
+                    <Label x:Name="AuthTitle" Text="Xush kelibsiz" FontSize="28" FontAttributes="Bold" TextColor="#14213D" />
+                    <Label x:Name="AuthSubtitle" Text="Telefon raqamingiz va parolingiz bilan davom eting." FontSize="14" TextColor="#526174" />
+                    <Label Text="KABINET TURINI TANLANG" FontSize="11" FontAttributes="Bold" TextColor="#475467" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button x:Name="EmployeeModeButton" Text="👤  Xodim" Clicked="OnEmployeeModeClicked" BackgroundColor="#087E8B" TextColor="White" CornerRadius="13" />
+                        <Button x:Name="AdminModeButton" Grid.Column="1" Text="🛡  Admin" Clicked="OnAdminModeClicked" BackgroundColor="#EDF2F7" TextColor="#344054" CornerRadius="13" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Padding="4" BackgroundColor="#E5EAF1">
+                        <Button x:Name="LoginTabButton" Text="Kirish" Clicked="OnLoginTabClicked" CornerRadius="11" />
+                        <Button x:Name="RegisterTabButton" Grid.Column="1" Text="Ro'yxatdan o'tish" Clicked="OnRegisterTabClicked" BackgroundColor="#EDF2F7" TextColor="#344054" CornerRadius="11" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="LoginForm" Spacing="11">
+                        <Label Text="Telefon raqami" FontSize="12" FontAttributes="Bold" TextColor="#344054" />
+                        <Grid ColumnDefinitions="128,*" ColumnSpacing="8">
+                            <Picker x:Name="LoginCountryPicker" Title="Davlat kodi" BackgroundColor="#F8FAFC" SelectedIndexChanged="OnPhoneCountryChanged" />
+                            <Border x:Name="LoginPhoneBorder" Grid.Column="1" Padding="10,0" BackgroundColor="#F8FAFC" Stroke="#D9E2EC" StrokeShape="RoundRectangle 13">
+                                <Entry x:Name="LoginPhoneEntry" Placeholder="90 123-45-67" Keyboard="Telephone" TextChanged="OnPhoneEntryTextChanged" Focused="OnAuthInputFocused" Unfocused="OnAuthInputUnfocused" />
+                            </Border>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Border Grid.ColumnSpan="2" Padding="10,0" BackgroundColor="#F8FAFC" Stroke="#D9E2EC" StrokeShape="RoundRectangle 13">
+                                <Entry x:Name="LoginPasswordEntry" Placeholder="Parol" IsPassword="True" Focused="OnAuthInputFocused" Unfocused="OnAuthInputUnfocused" />
+                            </Border>
+                            <Button x:Name="LoginPasswordEyeButton" Grid.Column="1" Text="👁" Clicked="OnToggleLoginPasswordClicked" BackgroundColor="Transparent" TextColor="#526174" Padding="10,4" />
+                        </Grid>
+                        <Button Text="Hisobga kirish" Clicked="OnLoginClicked" BackgroundColor="#087E8B" TextColor="White" CornerRadius="14" HeightRequest="50" />
+                        <Button Text="Parolni unutdingizmi?" Clicked="OnForgotPasswordClicked" BackgroundColor="Transparent" TextColor="#087E8B" HorizontalOptions="End" FontSize="13" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="RegisterForm" IsVisible="False" Spacing="11">
+                        <Label x:Name="RegistrationInfoLabel" Text="Birinchi bo'lib administrator hisobini yarating." FontSize="12" TextColor="#526174" />
+                        <Label x:Name="RegistrationRoleLabel" Text="Xodim profili" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Entry x:Name="RegisterNameEntry" Placeholder="F.I.Sh." />
+                        <Label Text="Telefon raqami" FontSize="12" FontAttributes="Bold" TextColor="#344054" />
+                        <Grid ColumnDefinitions="128,*" ColumnSpacing="8">
+                            <Picker x:Name="RegisterCountryPicker" Title="Davlat kodi" BackgroundColor="#F8FAFC" SelectedIndexChanged="OnPhoneCountryChanged" />
+                            <Border x:Name="RegisterPhoneBorder" Grid.Column="1" Padding="10,0" BackgroundColor="#F8FAFC" Stroke="#D9E2EC" StrokeShape="RoundRectangle 13">
+                                <Entry x:Name="RegisterPhoneEntry" Placeholder="90 123-45-67" Keyboard="Telephone" TextChanged="OnPhoneEntryTextChanged" Focused="OnAuthInputFocused" Unfocused="OnAuthInputUnfocused" />
+                            </Border>
+                        </Grid>
+                        <Entry x:Name="RegisterEmailEntry" Placeholder="Elektron pochta (ixtiyoriy)" Keyboard="Email" />
+                        <Entry x:Name="RegisterMfyEntry" Placeholder="MFY nomi" />
+                        <Entry x:Name="RegisterTelegramEntry" Placeholder="Telegram username (ixtiyoriy)" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Border Grid.ColumnSpan="2" Padding="10,0" BackgroundColor="#F8FAFC" Stroke="#D9E2EC" StrokeShape="RoundRectangle 13">
+                                <Entry x:Name="RegisterPasswordEntry" Placeholder="Parol (kamida 8 belgi)" IsPassword="True" Focused="OnAuthInputFocused" Unfocused="OnAuthInputUnfocused" />
+                            </Border>
+                            <Button x:Name="RegisterPasswordEyeButton" Grid.Column="1" Text="👁" Clicked="OnToggleRegisterPasswordClicked" BackgroundColor="Transparent" TextColor="#526174" Padding="10,4" />
+                        </Grid>
+                        <Entry x:Name="InviteCodeEntry" Placeholder="Admin bergan bir martalik taklif kodi" IsVisible="False" />
+                        <Button Text="Hisob yaratish" Clicked="OnRegisterClicked" BackgroundColor="#087E8B" TextColor="White" CornerRadius="14" HeightRequest="50" />
+                    </VerticalStackLayout>
+                    <Label Text="Demo rejim: hisoblar va topshiriqlar faqat shu qurilmada saqlanadi. Parol tiklash xabarlari uchun server/bot ulanishi kerak." FontSize="11" TextColor="#667085" />
+                </VerticalStackLayout>
+            </Border>
+
+            <VerticalStackLayout x:Name="WorkspacePanel" IsVisible="False" Spacing="16">
+                <Border Padding="17" BackgroundColor="#0B8F83" Stroke="#0B8F83" StrokeShape="RoundRectangle 22">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="SHAXSIY ISH PANELI" FontSize="11" FontAttributes="Bold" TextColor="#C8F6EE" />
+                            <Label x:Name="WelcomeLabel" FontSize="20" FontAttributes="Bold" TextColor="White" />
+                            <Label x:Name="RoleLabel" FontSize="12" TextColor="#D9F5F0" />
+                        </VerticalStackLayout>
+                        <Border Grid.Column="1" Padding="10,6" BackgroundColor="#FFFFFF" Stroke="#FFFFFF" StrokeShape="RoundRectangle 14" VerticalOptions="Center">
+                            <Label x:Name="TaskCountLabel" Text="0 ish" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="InvitePanel" IsVisible="False" Padding="15" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Spacing="9">
+                        <Label Text="Xodimlarni boshqarish" FontSize="16" FontAttributes="Bold" TextColor="#14213D" />
+                        <Label Text="Yangi xodim uchun bir martalik kod yarating; ro'yxatdan o'tishda xodim ism, telefon va MFY sini o'zi kiritadi." FontSize="12" TextColor="#667085" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry x:Name="InviteCodeDisplay" IsReadOnly="True" Placeholder="Kod yaratilmadi" />
+                            <Button Grid.Column="1" Text="Kod yaratish" Clicked="OnGenerateInviteClicked" FontSize="12" Padding="10,8" />
+                        </Grid>
+                        <Button Text="Xodim profillarini boshqarish" Clicked="OnManageEmployeesClicked" FontSize="12" BackgroundColor="#EDF2F7" TextColor="#344054" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Grid x:Name="EmployeeWorkspace" IsVisible="False" ColumnDefinitions="125,*" ColumnSpacing="10" RowSpacing="10" VerticalOptions="Start" SizeChanged="OnEmployeeWorkspaceSizeChanged">
+                    <Border x:Name="EmployeeNavigationPanel" Padding="10" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 18">
+                        <VerticalStackLayout Spacing="5">
+                            <Label Text="MENING KABINETIM" FontSize="10" FontAttributes="Bold" TextColor="#98A2B3" Margin="4,4" />
+                            <Button x:Name="CalendarNavButton" Text="Kalendar" Clicked="OnCalendarClicked" FontSize="11" Padding="6,9" HorizontalOptions="Fill" />
+                            <Button x:Name="AllTasksNavButton" Text="Barcha topshiriqlar" Clicked="OnAllTasksClicked" FontSize="10" Padding="6,9" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                            <Button x:Name="InProgressNavButton" Text="Jarayonda" Clicked="OnInProgressClicked" FontSize="11" Padding="6,9" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                            <Button x:Name="ReturnedNavButton" Text="Qaytarilgan" Clicked="OnReturnedClicked" FontSize="11" Padding="6,9" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                            <Button x:Name="AcceptedNavButton" Text="Qabul qilingan" Clicked="OnAcceptedClicked" FontSize="10" Padding="6,9" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                            <BoxView HeightRequest="1" Color="#E8EDF3" Margin="0,6" />
+                            <Button x:Name="ProfileNavButton" Text="Shaxsiy ma'lumotlar" Clicked="OnProfileClicked" FontSize="11" Padding="7,9" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <VerticalStackLayout x:Name="EmployeeContentPanel" Grid.Column="1" Spacing="12">
+                        <Border x:Name="CalendarPanel" Padding="15" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Topshiriqlar kalendari" FontSize="19" FontAttributes="Bold" TextColor="#14213D" />
+                                <Label Text="Kunni tanlang — shu sanada topshirilishi kerak bo'lgan ishlar ko'rinadi." FontSize="12" TextColor="#667085" />
+                                <DatePicker x:Name="CalendarDatePicker" DateSelected="OnCalendarDateChanged" />
+                                <VerticalStackLayout x:Name="CalendarTasksList" Spacing="8" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border x:Name="ProfilePanel" IsVisible="False" Padding="15" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                            <VerticalStackLayout Spacing="11">
+                                <Button Text="← Orqaga" Clicked="OnBackToTasksClicked" HorizontalOptions="Start" FontSize="12" Padding="9,6" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                                <Label Text="Shaxsiy ma'lumotlar" FontSize="19" FontAttributes="Bold" TextColor="#14213D" />
+                                <Entry x:Name="ProfileNameEntry" Placeholder="F.I.Sh." />
+                                <Entry x:Name="ProfilePhoneEntry" Placeholder="Telefon raqami" IsReadOnly="True" />
+                                <Entry x:Name="ProfileMfyEntry" Placeholder="MFY" IsReadOnly="True" />
+                                <Entry x:Name="ProfileTelegramEntry" Placeholder="Telegram username" IsReadOnly="True" />
+                                <Entry x:Name="ProfileNewPasswordEntry" Placeholder="Yangi parol (ixtiyoriy, kamida 8 belgi)" IsPassword="True" />
+                                <Button Text="Ma'lumotlarni saqlash" Clicked="OnSaveProfileClicked" BackgroundColor="#087E8B" />
+                                <BoxView HeightRequest="1" Color="#E8EDF3" Margin="0,5" />
+                                <Label Text="OGOHLANTIRISH USULI" FontSize="12" FontAttributes="Bold" TextColor="#087E8B" />
+                                <Picker x:Name="ReminderModePicker" Title="Ovoz, ohang yoki vibratsiya" />
+                                <Picker x:Name="ReminderTonePicker" Title="Ohang turini tanlang" />
+                                <Button Text="Ogohlantirish sozlamalarini saqlash" Clicked="OnSaveReminderSettingsClicked" BackgroundColor="#087E8B" />
+                                <Button Text="Tanlangan ogohlantirishni sinash" Clicked="OnTestReminderSettingsClicked" BackgroundColor="#E6F4F1" TextColor="#087E8B" />
+                                <Label Text="Madina ovozi va ohanglar ilovaning ichida; vibratsiya telefon vibratsiya motoridan foydalanadi." FontSize="11" TextColor="#667085" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border x:Name="EmployeeTasksPanel" IsVisible="False" Padding="15" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                            <VerticalStackLayout Spacing="11">
+                                <Button x:Name="EmployeeBackButton" Text="← Orqaga" Clicked="OnBackToTasksClicked" HorizontalOptions="Start" FontSize="12" Padding="9,6" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                                <Label x:Name="EmployeeSectionTitle" Text="Topshiriqlar" FontSize="19" FontAttributes="Bold" TextColor="#14213D" />
+                                <VerticalStackLayout x:Name="EmployeeTasksList" Spacing="10" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </VerticalStackLayout>
+                </Grid>
+
+                <Grid x:Name="AdminNavigation" ColumnDefinitions="*,*,*" ColumnSpacing="7">
+                    <Button x:Name="TasksTabButton" Text="Mening ishlarim" Clicked="OnTasksTabClicked" FontSize="11" Padding="5,10" />
+                    <Button x:Name="MonitorTabButton" Grid.Column="1" Text="Bajarilish" Clicked="OnMonitorTabClicked" FontSize="11" Padding="5,10" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                    <Button x:Name="CreateTabButton" Grid.Column="2" Text="+ Topshiriq" Clicked="OnCreateTabClicked" FontSize="11" Padding="5,10" BackgroundColor="#E8EDF3" TextColor="#344054" />
+                </Grid>
+
+                <Border x:Name="EmployeeManagementPanel" IsVisible="False" Padding="15" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 18">
+                    <VerticalStackLayout Spacing="9">
+                        <Label Text="Xodim profillari" FontSize="16" FontAttributes="Bold" TextColor="#14213D" />
+                        <VerticalStackLayout x:Name="EmployeeManagementList" Spacing="8" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="TasksPanel" Padding="16" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Menga biriktirilgan" FontSize="19" FontAttributes="Bold" TextColor="#14213D" />
+                        <Label Text="Har bir vazifa uchun talab qilingan fayl turini tekshiring." FontSize="12" TextColor="#667085" />
+                        <VerticalStackLayout x:Name="TasksList" Spacing="10" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="MonitorPanel" IsVisible="False" Padding="16" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Bajarilish natijalari" FontSize="20" FontAttributes="Bold" TextColor="#14213D" />
+                        <Label x:Name="MonitorSummary" FontSize="13" TextColor="#667085" />
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Always">
+                            <Grid x:Name="MonitorTable" RowSpacing="1" ColumnSpacing="1" />
+                        </ScrollView>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Label Text="Yuborilgan hisobotlarni ko'rib chiqing" FontSize="16" FontAttributes="Bold" TextColor="#14213D" VerticalOptions="Center" />
+                            <Button Grid.Column="1" Text="Excel hisobotni yuklab olish" Clicked="OnExportReportClicked" FontSize="11" Padding="10,7" />
+                        </Grid>
+                        <VerticalStackLayout x:Name="MonitorList" Spacing="10" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="CreatePanel" IsVisible="False" Padding="16" BackgroundColor="White" Stroke="#E7ECF2" StrokeShape="RoundRectangle 20">
+                    <VerticalStackLayout Spacing="13">
+                        <Label Text="Yangi topshiriq" FontSize="20" FontAttributes="Bold" TextColor="#14213D" />
+                        <Label Text="1. Vazifani tushuntiring" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Entry x:Name="TitleEntry" Placeholder="Topshiriq nomi (masalan: Haftalik hisobot)" />
+                        <Editor x:Name="DescriptionEditor" Placeholder="Nima qilish kerak? Natija qanday bo'lishi kerak?" AutoSize="TextChanges" />
+                        <Label Text="2. Kim bajaradi?" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Button Text="Barcha xodimlarni tanlash / bekor qilish" Clicked="OnToggleAllAssigneesClicked" FontSize="12" BackgroundColor="#EDF2F7" TextColor="#344054" />
+                        <VerticalStackLayout x:Name="AssigneesList" Spacing="3" />
+                        <Label Text="3. Muddat va ogohlantirish" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Label Text="Oxirgi topshirish sanasi va vaqtini belgilang" FontSize="12" TextColor="#667085" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <DatePicker x:Name="DueDatePicker" />
+                            <TimePicker x:Name="DueTimePicker" Grid.Column="1" />
+                        </Grid>
+                        <Label Text="OVOZLI OGOHLANTIRISH TARTIBI" FontSize="12" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Border Padding="11" BackgroundColor="#F0F8F7" Stroke="#D5EAE6" StrokeShape="RoundRectangle 12">
+                            <Label Text="• Muddatga 10 daqiqa qolganda eslatadi\n• Muddat o'tsa, har 15 daqiqada takrorlaydi\n• Hisobot yuborilgach, admin ko'rib chiqguncha eslatma to'xtaydi" FontSize="12" TextColor="#344054" />
+                        </Border>
+                        <Label Text="4. Qanday topshiradi?" FontSize="13" FontAttributes="Bold" TextColor="#087E8B" />
+                        <Picker x:Name="ExtensionPicker" Title="Fayl formatini tanlang" />
+                        <Label Text="Barcha fayllar tanlansa, xodim istalgan formatni yubora oladi. Rasm/video alohida kamera tugmalari bilan olinadi." FontSize="12" TextColor="#667085" />
+                        <Button Text="Excel shablonni biriktirish (ixtiyoriy)" Clicked="OnAttachExcelTemplateClicked" BackgroundColor="#EAF0F5" TextColor="#344054" />
+                        <Label x:Name="ExcelTemplateLabel" Text="Shablon biriktirilmagan" FontSize="12" TextColor="#667085" />
+                        <Button Text="Topshiriqni xodimlarga yuborish" Clicked="OnCreateTaskClicked" BackgroundColor="#087E8B" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Label Text="Madina ovozi va tanlangan ogohlantirishlar oflayn ishlaydi. Ilova yopiq paytdagi eslatmalar uchun Android fon xizmatini keyingi bosqichda ulash kerak." FontSize="11" TextColor="#98A2B3" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+        </ScrollView>
+        <Grid x:Name="IntroOverlay" IsVisible="True" BackgroundColor="#10172A" Padding="18" RowDefinitions="*,Auto,Auto" RowSpacing="16">
+            <toolkit:MediaElement x:Name="IntroMedia" Grid.Row="0" Source="embed://intro.mp4" ShouldAutoPlay="True" ShouldShowPlaybackControls="False" ShouldLoopPlayback="False" Aspect="AspectFit" MediaEnded="OnIntroMediaEnded" MediaFailed="OnIntroMediaFailed" />
+            <Label Grid.Row="1" Text="MOSY AGENTLIK" FontSize="20" FontAttributes="Bold" TextColor="White" HorizontalOptions="Center" />
+            <Button x:Name="SkipIntroButton" Grid.Row="2" Text="Kirishga o'tish" Clicked="OnSkipIntroClicked" BackgroundColor="#087E8B" TextColor="White" CornerRadius="14" HeightRequest="48" />
+        </Grid>
+    </Grid>
+</ContentPage>

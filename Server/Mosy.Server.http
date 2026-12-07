@@ -1,0 +1,11 @@
+@Mosy.Server_HostAddress = http://localhost:5144
+
+GET {{Mosy.Server_HostAddress}}/health
+Accept: application/json
+
+###
+
+GET {{Mosy.Server_HostAddress}}/ready
+Accept: application/json
+
+###

@@ -1,0 +1,19 @@
+# Build outputs
+bin/
+obj/
+
+# User-specific files
+.vs/
+*.user
+*.suo
+
+# OS-generated files
+.DS_Store
+
+# Local configuration and signing material
+.env
+.env.*
+*.keystore
+*.p12
+*.pfx
+appsettings.Local.json
