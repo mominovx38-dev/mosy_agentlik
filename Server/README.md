@@ -19,6 +19,16 @@ Serverda health/readiness tekshiruvlari va tajriba bosqichidagi hisob, taklif va
 
 Render Free fayl tizimi vaqtinchalik: hujjatlarni u yerda saqlamang. Supabase'da private fayl xotirasi va foydalanuvchi huquqlarini tekshirish kerak; bu hali amalga oshirilmagan. Free tarif cheklovlari va zaxira nusxalari uchun [Render](https://render.com/docs/free) va [Supabase](https://supabase.com/pricing) shartlarini tekshiring.
 
+## Windows ilovasi (EXE)
+
+Windows x64 desktop buildni repository ildizidan quyidagicha publish qiling:
+
+```powershell
+dotnet publish .\Mosy_proekt_2.csproj -f net11.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:WindowsPackageType=None
+```
+
+Natija `bin\Release\net11.0-windows10.0.19041.0\win-x64\publish\` ichida bo'ladi. `Mosy_proekt_2.exe` ni shu papkaning qolgan fayllarisiz ko'chirmang: ilova .NET runtime va kutubxonalar bilan birga tarqatiladi. Android va Windows buildlarida bir xil server API manzili ishlatiladi; foydalanuvchilar o'z qurilmasiga mos ilovani tanlaydi. Windows build, fayl topshirish va admin tasdig'ining server sinxronizatsiyasini o'z-o'zidan qo'shmaydi.
+
 ## Android ilovasini yangilash
 
 Android foydalanuvchisi avval yangilash tugmasi mavjud bo'lgan APKni qo'lda o'rnatishi kerak; eski APKga bu imkoniyat avtomatik qo'shilmaydi. Keyingi reliz uchun bir xil Android package ID va **ayni bir xil maxfiy signing kaliti** saqlanishi hamda `ApplicationVersion` har safar oshirilishi shart. Mavjud demo APK debug kaliti bilan imzolangan; bu ishlab chiqarish uchun tavsiya etilmaydi. Boshqa kalitga o'tilganda Android eski versiya ustidan o'rnatmaydi; eski ilovani o'chirish lokal ma'lumotlarni yo'qotishi mumkin.
