@@ -21,13 +21,13 @@ Render Free fayl tizimi vaqtinchalik: hujjatlarni u yerda saqlamang. Supabase'da
 
 ## Windows ilovasi (EXE)
 
-Windows x64 desktop buildni repository ildizidan quyidagicha publish qiling:
+Windows x64 desktop ilovani bitta mustaqil EXE qilib repository ildizidan publish qiling:
 
 ```powershell
-dotnet publish .\Mosy_proekt_2.csproj -f net11.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:WindowsPackageType=None
+dotnet publish .\Mosy_proekt_2.csproj -f net11.0-windows10.0.19041.0 -c Release -r win-x64 --self-contained true -p:WindowsPackageType=None -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishDir=".\Mosy Agentlik EXE\"
 ```
 
-Natija `bin\Release\net11.0-windows10.0.19041.0\win-x64\publish\` ichida bo'ladi. `Mosy_proekt_2.exe` ni shu papkaning qolgan fayllarisiz ko'chirmang: ilova .NET runtime va kutubxonalar bilan birga tarqatiladi. Android va Windows buildlarida bir xil server API manzili ishlatiladi; foydalanuvchilar o'z qurilmasiga mos ilovani tanlaydi. Windows build, fayl topshirish va admin tasdig'ining server sinxronizatsiyasini o'z-o'zidan qo'shmaydi.
+Natija `Mosy Agentlik EXE` papkasida bitta EXE bo'ladi; `Mosy_proekt_2.pdb` kabi debug fayllari tarqatish uchun kerak emas. Android va Windows buildlarida bir xil server API manzili ishlatiladi; foydalanuvchilar o'z qurilmasiga mos ilovani tanlaydi. Windows build, fayl topshirish va admin tasdig'ining server sinxronizatsiyasini o'z-o'zidan qo'shmaydi.
 
 ## Android ilovasini yangilash
 
