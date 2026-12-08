@@ -26,14 +26,16 @@ namespace Mosy_proekt_2
         private readonly List<UserAccount> _accounts;
         private readonly SemaphoreSlim _reminderPlaybackLock = new(1, 1);
         private readonly List<(string Name, CheckBox CheckBox)> _assigneeChecks = [];
+        private readonly MosyApiClient _api = new();
         private UserAccount? _currentUser;
+        private bool _restoringSession;
+        private bool _refreshingCloudData;
         private string? _excelTemplatePath;
         private string? _excelTemplateName;
         private bool _reminderTimerStarted;
         private bool _reminderCheckRunning;
         private bool _showRegistration;
         private bool _registrationAsEmployee = true;
-        private bool _formattingPhone;
         private bool _introCompleted;
         private CancellationTokenSource? _authErrorDismissal;
         private string _employeeSection = "Calendar";
@@ -60,9 +62,52 @@ namespace Mosy_proekt_2
             DueTimePicker.Time = DateTime.Now.AddHours(1).TimeOfDay;
             BuildAssigneeChoices();
 
-            var savedPhone = Preferences.Get(SessionStorageKey, string.Empty);
-            _currentUser = _accounts.FirstOrDefault(account => account.Phone == savedPhone);
+            _currentUser = null;
             ShowScreen();
+        }
+
+        private async void OnCheckUpdateClicked(object? sender, EventArgs e)
+        {
+#if ANDROID
+            UpdateButton.IsEnabled = false;
+            try
+            {
+                var update = await AppUpdateService.CheckAsync();
+                if (update is null)
+                {
+                    await DisplayAlertAsync("Yangilanish", "Server yangi versiyani e'lon qilmagan yoki sizda oxirgi e'lon qilingan versiya o'rnatilgan.", "Yopish");
+                    return;
+                }
+                if (!await DisplayAlertAsync("Yangi versiya", $"{update.VersionName} versiyasini yuklab olib o'rnatishni xohlaysizmi?", "Yuklab olish", "Bekor qilish"))
+                    return;
+                var activity = Platform.CurrentActivity ?? throw new InvalidOperationException("Android oynasi mavjud emas.");
+                if (activity.PackageManager?.CanRequestPackageInstalls() != true)
+                {
+                    await DisplayAlertAsync("O'rnatishga ruxsat", "Keyingi oynada ushbu ilovadan o'rnatishga ruxsat bering, so'ng Yangilanish tugmasini qayta bosing.", "Davom etish");
+                    var settings = new Android.Content.Intent(Android.Provider.Settings.ActionManageUnknownAppSources, Android.Net.Uri.Parse($"package:{activity.PackageName}"));
+                    activity.StartActivity(settings);
+                    return;
+                }
+                UpdateButton.Text = "Yuklanmoqda...";
+                var path = await AppUpdateService.DownloadAsync(update);
+                var uri = AndroidX.Core.Content.FileProvider.GetUriForFile(activity, $"{activity.PackageName}.fileProvider", new Java.IO.File(path));
+                var intent = new Android.Content.Intent(Android.Content.Intent.ActionView);
+                intent.SetDataAndType(uri, "application/vnd.android.package-archive");
+                intent.AddFlags(Android.Content.ActivityFlags.GrantReadUriPermission);
+                activity.StartActivity(intent);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException or InvalidOperationException or UnauthorizedAccessException or Android.Content.ActivityNotFoundException or Java.Lang.SecurityException)
+            {
+                await DisplayAlertAsync("Yangilash amalga oshmadi", $"Internet va yangilanish sozlamalarini tekshiring: {exception.Message}", "Yopish");
+            }
+            finally
+            {
+                UpdateButton.IsEnabled = true;
+                UpdateButton.Text = "Yangilanish";
+            }
+#else
+            await DisplayAlertAsync("Yangilanish", "APK yangilash faqat Android qurilmalari uchun.", "Yopish");
+#endif
         }
 
         private async void OnChooseThemeClicked(object? sender, EventArgs e)
@@ -104,13 +149,20 @@ namespace Mosy_proekt_2
 #endif
             }
 
+            if (!_restoringSession)
+                _ = RestoreCloudSessionAsync();
+
             if (_reminderTimerStarted)
                 return;
 
             _reminderTimerStarted = true;
             Dispatcher.StartTimer(TimeSpan.FromMinutes(1), () =>
             {
-                MainThread.BeginInvokeOnMainThread(async () => await CheckRemindersAsync());
+                MainThread.BeginInvokeOnMainThread(async () =>
+                {
+                    await RefreshCloudDataAsync(showError: false);
+                    await CheckRemindersAsync();
+                });
                 return true;
             });
             _ = CheckRemindersAsync();
@@ -189,17 +241,16 @@ namespace Mosy_proekt_2
             VoiceTestButton.IsVisible = signedIn;
             if (!signedIn)
             {
-                AuthTitle.Text = _accounts.Count == 0 ? "Agentlik ishini tartib bilan boshqaring" : "Xush kelibsiz";
-                AuthSubtitle.Text = _accounts.Count == 0
-                    ? "Birinchi administrator hisobini oching. Keyin admin xodimlarga bir martalik taklif kodi beradi."
-                    : "Telefon raqamingiz va parolingiz orqali shaxsiy profilingizga kiring.";
-                RegistrationInfoLabel.Text = _accounts.Count == 0
-                    ? "Birinchi bo'lib administrator hisobini yarating."
-                    : _registrationAsEmployee ? "Admin bergan bir martalik taklif kodini kiriting." : "Admin hisobiga faqat mavjud admin telefon raqami va paroli orqali kiring.";
+                AuthTitle.Text = "Agentlik ishini tartib bilan boshqaring";
+                AuthSubtitle.Text = "Telefon raqamingiz bilan serverdagi hisobingizga kiring yoki tegishli ro'yxatdan o'tish usulini tanlang.";
+                RegistrationInfoLabel.Text = _registrationAsEmployee
+                    ? "Admin bergan server taklif kodini kiriting."
+                    : "Tashkilotning birinchi administratorini serverda yarating.";
                 RegistrationRoleLabel.Text = _registrationAsEmployee ? "Xodim profili" : "Administrator profili";
-                RegisterMfyEntry.IsVisible = _registrationAsEmployee && _accounts.Count > 0;
+                BootstrapSecretEntry.IsVisible = !_registrationAsEmployee;
+                RegisterMfyEntry.IsVisible = _registrationAsEmployee;
                 RegisterTelegramEntry.IsVisible = _registrationAsEmployee;
-                InviteCodeEntry.IsVisible = _registrationAsEmployee && _accounts.Count > 0;
+                InviteCodeEntry.IsVisible = _registrationAsEmployee;
                 EmployeeModeButton.BackgroundColor = _registrationAsEmployee ? Color.FromArgb("#087E8B") : Color.FromArgb("#EDF2F7");
                 EmployeeModeButton.TextColor = _registrationAsEmployee ? Colors.White : Color.FromArgb("#344054");
                 AdminModeButton.BackgroundColor = _registrationAsEmployee ? Color.FromArgb("#EDF2F7") : Color.FromArgb("#087E8B");
@@ -316,10 +367,16 @@ namespace Mosy_proekt_2
 
         private void OnAuthInputUnfocused(object? sender, FocusEventArgs e)
         {
-            if (sender is Entry { Parent: Border border })
+            if (sender is Entry { Parent: Border border } entry)
             {
-                border.ScaleToAsync(1, 100, Easing.CubicOut);
-                border.Stroke = IsPhoneEntryValid(sender as Entry) ? Color.FromArgb("#12B76A") : Color.FromArgb("#D9E2EC");
+                if ((ReferenceEquals(entry, LoginPhoneEntry) || ReferenceEquals(entry, RegisterPhoneEntry)) && IsPhoneEntryValid(entry))
+                {
+                    var picker = ReferenceEquals(entry, LoginPhoneEntry) ? LoginCountryPicker : RegisterCountryPicker;
+                    var code = GetSelectedCountryCode(picker);
+                    entry.Text = FormatPhoneDigits(GetLocalPhoneDigits(entry.Text, code), code);
+                }
+                _ = border.ScaleToAsync(1, 100, Easing.CubicOut);
+                border.Stroke = IsPhoneEntryValid(entry) ? Color.FromArgb("#12B76A") : Color.FromArgb("#D9E2EC");
             }
         }
 
@@ -365,91 +422,71 @@ namespace Mosy_proekt_2
         {
             HideAuthError();
             var name = RegisterNameEntry.Text?.Trim() ?? string.Empty;
-            var countryCode = GetSelectedCountryCode(RegisterCountryPicker);
-            var localPhone = GetLocalPhoneDigits(RegisterPhoneEntry.Text, countryCode);
-            var phone = NormalizePhone(RegisterPhoneEntry.Text, countryCode);
+            var code = GetSelectedCountryCode(RegisterCountryPicker);
+            var phone = NormalizePhone(RegisterPhoneEntry.Text, code);
             var mfy = RegisterMfyEntry.Text?.Trim() ?? string.Empty;
             var password = RegisterPasswordEntry.Text ?? string.Empty;
             var email = RegisterEmailEntry.Text?.Trim() ?? string.Empty;
-            var firstAccount = _accounts.Count == 0;
-            if (string.IsNullOrWhiteSpace(name) || localPhone.Length < 7 || phone.Length > 15 || password.Length < 8 || (!firstAccount && _registrationAsEmployee && string.IsNullOrWhiteSpace(mfy)))
-            {
-                ShowAuthError("F.I.Sh. va to'g'ri telefon raqamini kiriting, parol kamida 8 belgi bo'lsin. Xodim uchun MFY ham kerak.");
-                return;
-            }
+            var telegram = RegisterTelegramEntry.Text?.Trim() ?? string.Empty;
+            var isEmployee = _registrationAsEmployee;
+            if (string.IsNullOrWhiteSpace(name)) { ShowAuthError("F.I.Sh. ni kiriting."); return; }
+            if (!IsPhoneEntryValid(RegisterPhoneEntry)) { ShowAuthError("O'zbekiston raqami 9 ta mahalliy raqamdan iborat bo'lishi kerak."); return; }
+            if (password.Length < 8) { ShowAuthError("Parol kamida 8 belgidan iborat bo'lsin."); return; }
+            if (isEmployee && string.IsNullOrWhiteSpace(mfy)) { ShowAuthError("Xodim uchun MFY nomini kiriting."); return; }
 
-            if (_accounts.Any(account => account.Phone == phone || account.Phone == localPhone))
+            try
             {
-                ShowAuthError("Bu telefon raqami bilan hisob ochilgan. Kirish bo'limidan foydalaning.");
-                return;
-            }
-
-            var role = AccountRole.Admin;
-            if (!firstAccount)
-            {
-                if (!_registrationAsEmployee)
+                BootstrapSecretEntry.IsEnabled = false;
+                ApiAccount remote;
+                if (isEmployee)
                 {
-                    ShowAuthError("Yangi admin hisobini ochib bo'lmaydi. Mavjud administrator sifatida kiring.");
-                    return;
+                    var invite = InviteCodeEntry.Text?.Trim() ?? string.Empty;
+                    if (string.IsNullOrWhiteSpace(invite)) { ShowAuthError("Admin bergan bir martalik server taklif kodini kiriting."); return; }
+                    remote = await _api.RegisterEmployeeAsync(name, phone, password, invite, mfy, email, telegram);
                 }
-
-                var invite = Preferences.Get(InviteStorageKey, string.Empty);
-                var expiresAt = Preferences.Get(InviteExpiryKey, 0L);
-                var enteredCode = InviteCodeEntry.Text?.Trim();
-                if (string.IsNullOrWhiteSpace(invite) || expiresAt < DateTime.UtcNow.Ticks || !string.Equals(invite, enteredCode, StringComparison.Ordinal))
+                else
                 {
-                    ShowAuthError("Admin bergan, muddati tugamagan bir martalik taklif kodini kiriting.");
-                    return;
+                    var secret = BootstrapSecretEntry.Text?.Trim() ?? string.Empty;
+                    if (secret.Length < 32) { ShowAuthError("Render'dagi Bootstrap__Secret qiymatini kiriting (kamida 32 belgi)."); return; }
+                    remote = await _api.BootstrapAdminAsync(name, phone, password, secret);
                 }
-
-                role = AccountRole.Employee;
-                Preferences.Remove(InviteStorageKey);
-                Preferences.Remove(InviteExpiryKey);
-                InviteCodeDisplay.Text = string.Empty;
+                var account = MapAccount(remote);
+                await LoadCloudDataAsync(account);
+                SignIn(account);
+                RegisterPasswordEntry.Text = string.Empty;
+                BootstrapSecretEntry.Text = string.Empty;
+                await DisplayAlertAsync("Hisob serverda yaratildi", isEmployee ? "Xodim hisobi yaratildi va serverga ulandi." : "Birinchi administrator serverda yaratildi. Maxfiy bootstrap sozlamasini Render'dan olib tashlang.", "Davom etish");
             }
-
-            var salt = RandomNumberGenerator.GetBytes(16);
-            var account = new UserAccount
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
             {
-                Name = name,
-                Phone = phone,
-                Email = email,
-                Mfy = role == AccountRole.Employee ? mfy : string.Empty,
-                TelegramUsername = RegisterTelegramEntry.Text?.Trim() ?? string.Empty,
-                Role = role,
-                PasswordSalt = Convert.ToBase64String(salt),
-                PasswordHash = HashPassword(password, salt)
-            };
-            _accounts.Add(account);
-            SaveAccounts();
-            SignIn(account);
-            await DisplayAlertAsync("Hisob tayyor", role == AccountRole.Admin
-                ? "Administrator profilingiz yaratildi. Xodim qo'shish uchun taklif kodi yarating."
-                : "Xodim profilingiz yaratildi.", "Davom etish");
+                ShowAuthError(exception.Message);
+            }
+            finally { BootstrapSecretEntry.IsEnabled = true; }
         }
 
         private async void OnLoginClicked(object? sender, EventArgs e)
         {
             HideAuthError();
-            var countryCode = GetSelectedCountryCode(LoginCountryPicker);
-            var localPhone = GetLocalPhoneDigits(LoginPhoneEntry.Text, countryCode);
-            var phone = NormalizePhone(LoginPhoneEntry.Text, countryCode);
-            if (localPhone.Length < 7 || phone.Length > 15)
+            var code = GetSelectedCountryCode(LoginCountryPicker);
+            if (!IsPhoneEntryValid(LoginPhoneEntry)) { ShowAuthError("O'zbekiston raqami 9 ta mahalliy raqamdan iborat bo'lishi kerak."); return; }
+            try
             {
-                ShowAuthError("To'g'ri telefon raqamini kiriting.");
-                return;
+                var remote = await _api.LoginAsync(NormalizePhone(LoginPhoneEntry.Text, code), LoginPasswordEntry.Text ?? string.Empty);
+                var account = MapAccount(remote);
+                if ((account.Role == AccountRole.Admin) == _registrationAsEmployee)
+                {
+                    await _api.LogoutAsync();
+                    ShowAuthError("Tanlangan kabinet turi ushbu hisobga mos kelmaydi.");
+                    return;
+                }
+                await LoadCloudDataAsync(account);
+                LoginPasswordEntry.Text = string.Empty;
+                SignIn(account);
             }
-
-            var account = _accounts.FirstOrDefault(item => item.Phone == phone || item.Phone == localPhone);
-            var roleMatches = account is not null && (account.Role == AccountRole.Admin) == !_registrationAsEmployee;
-            if (account is null || !roleMatches || !VerifyPassword(LoginPasswordEntry.Text ?? string.Empty, account))
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
             {
-                ShowAuthError("Telefon raqami, kabinet turi yoki parol noto'g'ri.");
-                return;
+                ShowAuthError(exception.Message);
             }
-
-            LoginPasswordEntry.Text = string.Empty;
-            SignIn(account);
         }
 
         private async void OnForgotPasswordClicked(object? sender, EventArgs e)
@@ -490,17 +527,7 @@ namespace Mosy_proekt_2
             return plus >= 0 ? new string(selected![plus..].Where(char.IsDigit).ToArray()) : "998";
         }
 
-        private static string GetLocalPhoneDigits(string? phone, string countryCode)
-        {
-            var digits = new string((phone ?? string.Empty).Where(char.IsDigit).ToArray());
-            var raw = phone?.Trim() ?? string.Empty;
-            var prefix = new string(countryCode.Where(char.IsDigit).ToArray());
-            if ((raw.StartsWith('+') || raw.StartsWith("00", StringComparison.Ordinal)) && digits.StartsWith(prefix, StringComparison.Ordinal))
-                digits = digits[prefix.Length..];
-            else if (digits.StartsWith("00" + prefix, StringComparison.Ordinal))
-                digits = digits[(prefix.Length + 2)..];
-            return digits;
-        }
+        private static string GetLocalPhoneDigits(string? phone, string countryCode) => PhoneNumbers.LocalDigits(phone, countryCode);
 
         private static string NormalizePhone(string? phone, string countryCode)
         {
@@ -530,26 +557,15 @@ namespace Mosy_proekt_2
                 return false;
             var isLogin = ReferenceEquals(entry, LoginPhoneEntry);
             var code = GetSelectedCountryCode(isLogin ? LoginCountryPicker : RegisterCountryPicker);
-            var localDigits = GetLocalPhoneDigits(entry.Text, code);
-            return localDigits.Length >= 7 && localDigits.Length + code.Length <= 15;
+            return PhoneNumbers.IsValid(entry.Text, code);
         }
 
         private void OnPhoneEntryTextChanged(object? sender, TextChangedEventArgs e)
         {
-            if (_formattingPhone || sender is not Entry entry)
+            if (sender is not Entry entry)
                 return;
 
             var isLogin = ReferenceEquals(entry, LoginPhoneEntry);
-            var code = GetSelectedCountryCode(isLogin ? LoginCountryPicker : RegisterCountryPicker);
-            var digits = GetLocalPhoneDigits(entry.Text, code);
-            var formatted = FormatPhoneDigits(digits, code);
-            if (entry.Text != formatted)
-            {
-                _formattingPhone = true;
-                entry.Text = formatted;
-                _formattingPhone = false;
-            }
-
             var border = isLogin ? LoginPhoneBorder : RegisterPhoneBorder;
             border.Stroke = IsPhoneEntryValid(entry) ? Color.FromArgb("#12B76A") : Color.FromArgb("#D9E2EC");
         }
@@ -599,8 +615,89 @@ namespace Mosy_proekt_2
             _ = CheckRemindersAsync();
         }
 
-        private void OnLogoutClicked(object? sender, EventArgs e)
+        private UserAccount MapAccount(ApiAccount account) => new()
         {
+            Id = account.Id,
+            Name = account.Name,
+            Phone = account.Phone,
+            Role = account.Role,
+            Mfy = account.Mfy,
+            Email = account.Email,
+            TelegramUsername = account.TelegramUsername
+        };
+
+        private async Task LoadCloudDataAsync(UserAccount signedIn)
+        {
+            _accounts.Clear();
+            _accounts.Add(signedIn);
+            if (signedIn.Role == AccountRole.Admin)
+            {
+                var employees = await _api.GetEmployeesAsync();
+                _accounts.AddRange(employees.Select(employee => new UserAccount { Id = employee.Id, Name = employee.Name, Role = AccountRole.Employee }));
+            }
+            var remoteTasks = await _api.GetTasksAsync();
+            _tasks.Clear();
+            foreach (var task in remoteTasks)
+            {
+                _tasks.Add(new WorkTask
+                {
+                    Id = task.Id.ToString("N"),
+                    Title = task.Title,
+                    Description = task.Description,
+                    DueAt = DateTime.SpecifyKind(task.DueAt, DateTimeKind.Utc).ToLocalTime(),
+                    RequiredExtension = task.RequiredExtension,
+                    ReminderIntervalMinutes = OverdueReminderMinutes,
+                    Assignees = task.Assignees.Select(assignee => assignee.Name).Distinct().ToList(),
+                    AssigneeIds = task.Assignees.ToDictionary(assignee => assignee.Name, assignee => assignee.Id),
+                    ReminderStates = task.Assignees.Select(assignee => new EmployeeReminderState { Employee = assignee.Name }).ToList()
+                });
+            }
+            BuildAssigneeChoices();
+        }
+
+        private async Task RefreshCloudDataAsync(bool showError)
+        {
+            if (_refreshingCloudData || _currentUser is null) return;
+            _refreshingCloudData = true;
+            try
+            {
+                await LoadCloudDataAsync(_currentUser);
+                RefreshLists();
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
+            {
+                if (showError) ShowAuthError($"Server bilan sinxronlash amalga oshmadi: {exception.Message}");
+            }
+            finally { _refreshingCloudData = false; }
+        }
+
+        private async Task RestoreCloudSessionAsync()
+        {
+            if (_restoringSession) return;
+            _restoringSession = true;
+            try
+            {
+                if (!await _api.HasSessionAsync()) return;
+                var remote = await _api.GetCurrentAccountAsync();
+                var account = MapAccount(remote);
+                await LoadCloudDataAsync(account);
+                SignIn(account);
+            }
+            catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _api.ClearSession();
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
+            {
+                ShowAuthError($"Server sessiyasini tekshirib bo'lmadi: {exception.Message}");
+            }
+            finally { _restoringSession = false; }
+        }
+
+        private async void OnLogoutClicked(object? sender, EventArgs e)
+        {
+            try { await _api.LogoutAsync(); }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException) { ShowAuthError(exception.Message); }
             Preferences.Remove(SessionStorageKey);
             _currentUser = null;
             LoginPasswordEntry.Text = string.Empty;
@@ -609,15 +706,18 @@ namespace Mosy_proekt_2
 
         private async void OnGenerateInviteClicked(object? sender, EventArgs e)
         {
-            if (_currentUser?.Role != AccountRole.Admin)
-                return;
-
-            var code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
-            Preferences.Set(InviteStorageKey, code);
-            Preferences.Set(InviteExpiryKey, DateTime.UtcNow.AddHours(24).Ticks);
-            InviteCodeDisplay.Text = code;
-            await Clipboard.Default.SetTextAsync(code);
-            await DisplayAlertAsync("Taklif kodi yaratildi", "Kod 24 soat amal qiladi, bir xodim bir marta ishlatishi mumkin. Kod nusxalandi — xodimga xavfsiz yo'l bilan yuboring.", "Tushunarli");
+            if (_currentUser?.Role != AccountRole.Admin) return;
+            try
+            {
+                var code = await _api.CreateInviteAsync();
+                InviteCodeDisplay.Text = code;
+                await Clipboard.Default.SetTextAsync(code);
+                await DisplayAlertAsync("Taklif kodi tayyor", "Server yaratgan bir martalik kod 24 soat amal qiladi va bir xodimga ishlatiladi. Kod nusxalandi.", "Tushunarli");
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
+            {
+                await DisplayAlertAsync("Kod yaratilmadi", exception.Message, "Yopish");
+            }
         }
 
         private void BuildAssigneeChoices()
@@ -1454,11 +1554,18 @@ namespace Mosy_proekt_2
                     return;
             }
 
+            var selectedEmployees = _accounts.Where(account => assignees.Contains(account.Name) && account.Role == AccountRole.Employee).ToList();
+            if (selectedEmployees.Count != assignees.Count || selectedEmployees.Any(employee => employee.Id == Guid.Empty))
+            {
+                await DisplayAlertAsync("Xodimlarni yangilang", "Tanlangan xodimlarning server ID raqami topilmadi. Ilovani qayta ochib, ro'yxatni sinxronlang.", "Yopish");
+                return;
+            }
             var newTask = new WorkTask
             {
                 Title = title,
                 Description = description,
                 Assignees = assignees,
+                AssigneeIds = selectedEmployees.ToDictionary(employee => employee.Name, employee => employee.Id),
                 DueAt = dueAt,
                 RequiredExtension = extension == "Barcha fayllar" ? "*" : extension,
                 ReminderIntervalMinutes = OverdueReminderMinutes,
@@ -1466,7 +1573,19 @@ namespace Mosy_proekt_2
                 ExcelTemplateName = _excelTemplateName,
                 ReminderStates = assignees.Select(employee => new EmployeeReminderState { Employee = employee }).ToList()
             };
-            _tasks.Add(newTask);
+            try
+            {
+                await _api.CreateTaskAsync(new ApiTaskWrite(
+                    Guid.Parse(newTask.Id), newTask.Title, newTask.Description,
+                    new DateTimeOffset(newTask.DueAt).ToUniversalTime(), newTask.RequiredExtension,
+                    selectedEmployees.Select(employee => employee.Id).ToArray(), 0));
+                await LoadCloudDataAsync(_currentUser);
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidDataException or IOException)
+            {
+                await DisplayAlertAsync("Topshiriq serverga yuborilmadi", exception.Message, "Yopish");
+                return;
+            }
             foreach (var employee in _accounts.Where(account => assignees.Contains(account.Name)))
                 employee.AllTasksThanked = false;
             SaveAccounts();
@@ -1649,6 +1768,7 @@ namespace Mosy_proekt_2
 
         private sealed class UserAccount
         {
+            public Guid Id { get; set; } = Guid.NewGuid();
             public string Name { get; set; } = string.Empty;
             public string Phone { get; set; } = string.Empty;
             public string Email { get; set; } = string.Empty;
@@ -1667,6 +1787,7 @@ namespace Mosy_proekt_2
             public string Description { get; set; } = string.Empty;
             public string Assignee { get; set; } = string.Empty;
             public List<string> Assignees { get; set; } = [];
+            public Dictionary<string, Guid> AssigneeIds { get; set; } = [];
             public DateTime DueAt { get; set; }
             public string RequiredExtension { get; set; } = string.Empty;
             public int ReminderIntervalMinutes { get; set; } = 60;

@@ -3,7 +3,7 @@ using Mosy.Server;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 16 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -29,16 +29,36 @@ var app = builder.Build();
 app.UseRateLimiter();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path.StartsWithSegments("/api/auth"))
+    if (context.Request.Path.StartsWithSegments("/api"))
         context.Response.Headers.CacheControl = "no-store";
     await next(context);
 });
 if (string.IsNullOrWhiteSpace(databaseConnection) || !builder.Configuration.GetValue<bool>("ExperimentalAuth:Enabled"))
+{
     app.Map("/api/auth/{**path}", () => Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+    app.Map("/api/tasks/{**path}", () => Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
+}
 else
+{
     app.MapAuthEndpoints();
+    app.MapTaskEndpoints();
+}
 
 app.MapGet("/health", () => Results.Ok(new { status = "alive" }));
+app.MapGet("/app-update", (IConfiguration configuration) =>
+{
+    var version = configuration["AppUpdate:VersionCode"];
+    var name = configuration["AppUpdate:VersionName"];
+    var url = configuration["AppUpdate:ApkUrl"];
+    var hash = configuration["AppUpdate:Sha256"];
+    if (new[] { version, name, url, hash }.All(string.IsNullOrWhiteSpace))
+        return Results.NoContent();
+    if (!int.TryParse(version, out var versionCode) || versionCode < 1 || string.IsNullOrWhiteSpace(name) || name.Length > 50 ||
+        !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps ||
+        hash is null || hash.Length != 64 || !hash.All(Uri.IsHexDigit))
+        return Results.Problem("Update configuration is invalid.", statusCode: 503);
+    return Results.Ok(new { versionCode, versionName = name, apkUrl = url, sha256 = hash });
+});
 app.MapGet("/ready", async (IConfiguration configuration, ILogger<Program> logger, CancellationToken cancellationToken) =>
 {
     var connectionString = configuration.GetConnectionString("Database");

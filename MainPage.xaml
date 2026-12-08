@@ -61,7 +61,10 @@
                 </HorizontalStackLayout>
             </Grid>
 
-            <Button x:Name="ThemeButton" Text="Mavzu: Tungi" Clicked="OnChooseThemeClicked" HorizontalOptions="Start" FontSize="12" Padding="12,8" BackgroundColor="#EAF0F5" TextColor="#14213D" />
+            <HorizontalStackLayout Spacing="8">
+                <Button x:Name="ThemeButton" Text="Mavzu: Tungi" Clicked="OnChooseThemeClicked" FontSize="12" Padding="12,8" BackgroundColor="#EAF0F5" TextColor="#14213D" />
+                <Button x:Name="UpdateButton" Text="Yangilanish" Clicked="OnCheckUpdateClicked" FontSize="12" Padding="12,8" BackgroundColor="#EAF0F5" TextColor="#14213D" />
+            </HorizontalStackLayout>
 
             <Border x:Name="AuthErrorBanner" IsVisible="False" Padding="12,10" BackgroundColor="#FFFFE9E8" Stroke="#FFF4B4B0" StrokeShape="RoundRectangle 14">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
@@ -118,6 +121,7 @@
                         <Entry x:Name="RegisterEmailEntry" Placeholder="Elektron pochta (ixtiyoriy)" Keyboard="Email" />
                         <Entry x:Name="RegisterMfyEntry" Placeholder="MFY nomi" />
                         <Entry x:Name="RegisterTelegramEntry" Placeholder="Telegram username (ixtiyoriy)" />
+                        <Entry x:Name="BootstrapSecretEntry" Placeholder="Birinchi Admin uchun Render'dagi Bootstrap__Secret" IsVisible="False" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                             <Border Grid.ColumnSpan="2" Padding="10,0" BackgroundColor="#F8FAFC" Stroke="#D9E2EC" StrokeShape="RoundRectangle 13">
                                 <Entry x:Name="RegisterPasswordEntry" Placeholder="Parol (kamida 8 belgi)" IsPassword="True" Focused="OnAuthInputFocused" Unfocused="OnAuthInputUnfocused" />
@@ -127,7 +131,7 @@
                         <Entry x:Name="InviteCodeEntry" Placeholder="Admin bergan bir martalik taklif kodi" IsVisible="False" />
                         <Button Text="Hisob yaratish" Clicked="OnRegisterClicked" BackgroundColor="#087E8B" TextColor="White" CornerRadius="14" HeightRequest="50" />
                     </VerticalStackLayout>
-                    <Label Text="Demo rejim: hisoblar va topshiriqlar faqat shu qurilmada saqlanadi. Parol tiklash xabarlari uchun server/bot ulanishi kerak." FontSize="11" TextColor="#667085" />
+                    <Label Text="Internet orqali serverga ulaning. Birinchi admin uchun Render'dagi Bootstrap__Secret kerak; xodimga Admin bergan taklif kodi kerak." FontSize="11" TextColor="#667085" />
                 </VerticalStackLayout>
             </Border>
 

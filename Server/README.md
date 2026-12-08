@@ -19,9 +19,20 @@ Serverda health/readiness tekshiruvlari va tajriba bosqichidagi hisob, taklif va
 
 Render Free fayl tizimi vaqtinchalik: hujjatlarni u yerda saqlamang. Supabase'da private fayl xotirasi va foydalanuvchi huquqlarini tekshirish kerak; bu hali amalga oshirilmagan. Free tarif cheklovlari va zaxira nusxalari uchun [Render](https://render.com/docs/free) va [Supabase](https://supabase.com/pricing) shartlarini tekshiring.
 
-## Hisob API'si (tajriba bosqichi)
+## Android ilovasini yangilash
 
-Hisob API'si standart holatda o'chirilgan va 503 qaytaradi; faqat ajratilgan test muhitida `ExperimentalAuth__Enabled=true` bilan yoqilishi mumkin. Uni internetga ochiq ishlab chiqarish xizmatida yoqmang.
+Android foydalanuvchisi avval yangilash tugmasi mavjud bo'lgan APKni qo'lda o'rnatishi kerak; eski APKga bu imkoniyat avtomatik qo'shilmaydi. Keyingi reliz uchun bir xil Android package ID va **ayni bir xil maxfiy signing kaliti** saqlanishi hamda `ApplicationVersion` har safar oshirilishi shart. Mavjud demo APK debug kaliti bilan imzolangan; bu ishlab chiqarish uchun tavsiya etilmaydi. Boshqa kalitga o'tilganda Android eski versiya ustidan o'rnatmaydi; eski ilovani o'chirish lokal ma'lumotlarni yo'qotishi mumkin.
+
+1. Yangi imzolangan APKni doimiy HTTPS xotiraga (masalan, GitHub Release asset) joylang. Render Free fayl tizimi qayta deploy paytida o'chadi, unga yuklangan APKga tayanmang. GitHub release URL va redirectlar mijozdagi ruxsat etilgan hostlarga mos bo'lishi kerak.
+2. APK uchun `Get-FileHash -Algorithm SHA256 -LiteralPath 'APK_MANZILI'` bilan SHA-256 qiymatini hisoblang.
+3. Render Environment bo'limida `AppUpdate__VersionCode`, `AppUpdate__VersionName`, `AppUpdate__ApkUrl`, `AppUpdate__Sha256` qiymatlarini bitta relizga mos holda kiriting va deploy qiling. Misol: kod `3`, nom `1.2`, HTTPS release asset havolasi va shu faylning 64 belgili SHA-256 qiymati. Sozlama bo'lmasa `/app-update` 204 qaytaradi; noto'g'ri bo'lsa 503 qaytaradi.
+4. Foydalanuvchi `Yangilanish` tugmasini bosib tasdiqlaydi; Android birinchi marta ilovadan o'rnatishga ruxsat so'rashi mumkin. Ruxsatdan qaytgach tugmani yana bosish kerak. APK yuklangach Android o'rnatish oynasida foydalanuvchi yana tasdiqlaydi. O'rnatish yashirin yoki avtomatik emas. SHA-256 faqat ma'lumot va fayl mosligini tekshiradi; Android mavjud ilova imzosi va package ID mosligini tekshiradi.
+
+Real qurilmada yuklash, o'rnatish ruxsati va eski versiya ustiga o'rnatish hali sinovdan o'tmagan. Yangilash tizimi topshiriqlarni sinxronlamaydi yoki fon bildirishnomalarini yoqmaydi.
+
+## Hisob va topshiriq API'lari (tajriba bosqichi)
+
+Hisob va topshiriq API'lari standart holatda o'chirilgan va 503 qaytaradi; faqat ajratilgan test muhitida `ExperimentalAuth__Enabled=true` bilan yoqilishi mumkin. Ularni internetga ochiq ishlab chiqarish xizmatida yoqmang.
 
 `schema.sql` hisob, bir martalik taklif va sessiya jadvallarini yaratish uchun mo'ljallangan. Uni faqat maxsus test PostgreSQL bazasida, mavjud ma'lumotlarni zaxiralagandan keyin qo'llang. Jadvallarda RLS yoqilgan va hech qanday ommaviy kirish siyosati qo'shilmagan; to'g'ridan-to'g'ri PostgreSQL uchun jadval egasi yoki mos ruxsatli server roli zarur. `/ready` faqat bazaga ulanishni tekshiradi, jadval va API to'g'riligini tekshirmaydi.
 
@@ -31,6 +42,8 @@ Hisob API'si standart holatda o'chirilgan va 503 qaytaradi; faqat ajratilgan tes
 
 Kirishga oid urinishlar server nusxasi bo'yicha daqiqasiga 30 ta bilan cheklangan; bu ko'p nusxali yoki haqiqiy internet xizmati uchun yetarli himoya emas. Joriy qurilma ichidagi hisoblar serverga avtomatik ko'chmaydi. Ularni ushbu API bilan almashtirishdan oldin migratsiya va foydalanuvchilarni qayta tasdiqlashni ishlab chiqish kerak.
 
+Topshiriq API'sining dastlabki qismida admin xodimlarni ID bo'yicha tanlab, topshiriq yaratishi, tahrirlashi va o'chirishi mumkin; xodim faqat o'ziga biriktirilgan topshiriqlarni ko'radi. MAUI ilovasi serverdan kirish, xodimlar va topshiriqlarni olish hamda topshiriq yaratishni ulaydi. Tahrirda `version` mos kelmasa 409 qaytariladi. Fayl topshirish, ijro holatlari va ikki qurilmali sinov hali mavjud emas; PostgreSQL bilan test qilinmagan.
+
 ## Keyingi talab qilinadigan ishlar
 
-PostgreSQL bilan hisob/taklif/sessiyalarni sinash va himoyasini kuchaytirish, topshiriqlar va hisobotlar API'si, fayl yuklash/o'chirish va huquqlar, MAUI sinxronizatsiyasi, Android fon bildirishnomalari, parol tiklash hamda ikkita qurilmada sinov hali bajarilmagan. `/health` yoki `/ready` muvaffaqiyatli bo'lishi bu funksiyalar tayyorligini anglatmaydi.
+PostgreSQL bilan hisob/taklif/sessiya va topshiriqlar API'sini sinash va himoyasini kuchaytirish, hisobot va ijro holatlari API'si, fayl yuklash/o'chirish va huquqlar, MAUI sinxronizatsiyasi, Android fon bildirishnomalari, parol tiklash hamda ikkita qurilmada sinov hali bajarilmagan. `/health` yoki `/ready` muvaffaqiyatli bo'lishi bu funksiyalar tayyorligini anglatmaydi.

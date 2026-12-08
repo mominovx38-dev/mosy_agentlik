@@ -29,9 +29,28 @@ CREATE TABLE IF NOT EXISTS mosy_sessions (
 );
 CREATE INDEX IF NOT EXISTS mosy_sessions_account_id ON mosy_sessions (account_id);
 
+CREATE TABLE IF NOT EXISTS mosy_tasks (
+	id uuid PRIMARY KEY,
+	title text NOT NULL,
+	description text NOT NULL,
+	due_at timestamptz NOT NULL,
+	required_extension text NOT NULL,
+	created_by uuid NOT NULL REFERENCES mosy_accounts(id),
+	version bigint NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS mosy_task_assignments (
+	task_id uuid NOT NULL REFERENCES mosy_tasks(id) ON DELETE CASCADE,
+	employee_id uuid NOT NULL REFERENCES mosy_accounts(id),
+	PRIMARY KEY (task_id, employee_id)
+);
+CREATE INDEX IF NOT EXISTS mosy_task_assignments_employee ON mosy_task_assignments (employee_id);
+
 ALTER TABLE mosy_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mosy_invites ENABLE ROW LEVEL SECURITY;
 ALTER TABLE mosy_sessions ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON mosy_accounts, mosy_invites, mosy_sessions FROM PUBLIC;
+ALTER TABLE mosy_tasks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE mosy_task_assignments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON mosy_accounts, mosy_invites, mosy_sessions, mosy_tasks, mosy_task_assignments FROM PUBLIC;
 
 COMMIT;
